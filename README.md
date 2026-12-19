@@ -2,15 +2,15 @@
 
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?logo=buy-me-a-coffee&logoColor=white)](https://buymeacoffee.com/codenyer)
 
-Lauren Tan's [pstack](https://github.com/cursor/plugins/tree/main/pstack) is an opinionated Cursor skill stack that improves agent outcomes. This is a port for Claude Code, Codex, Pi, GitHub Copilot, Muse, and other agent harnesses. It tracks upstream and also carries named policy forks, each declared in [`tools/forks.json`](tools/forks.json).
+If you’ve ever had to remind a coding agent to reproduce a bug before trying to fix it, you’ve already got the beginnings of a playbook. With `poteto-mode` you describe the bug and the agent has instructions for getting it to fail, investigating it and checking the same case after the fix.
 
-Tell `poteto-mode` your goal and it will invoke the correct workflow for the task. It keeps your code concise, simple and verified.
+This is a port of Lauren Tan’s [pstack](https://github.com/cursor/plugins/tree/main/pstack) for Cursor. You can use it with Claude Code, Codex, Pi, GitHub Copilot, Muse and other agent harnesses. To see where this port deliberately differs from upstream, have a look at [`tools/forks.json`](tools/forks.json).
 
-For concurrency bugs and invariants that tests cannot reach, `/create-formal-verification-skill` picks the riskiest property in your code, verifies it with a tool that fits, and leaves a project skill the next agent reruns. The separate [agent-formal-verify](https://github.com/michael-denyer/agent-formal-verify) plugin goes deeper on the method, with guided TLA+ model checking, Lean proofs, and Kani for Rust.
+For a race that’s particularly hard to reproduce, try `/create-formal-verification-skill`. It picks a property to check and leaves a skill in the project so the next agent can run the check again. The separate [agent-formal-verify](https://github.com/michael-denyer/agent-formal-verify) plugin goes into more detail on TLA+, Lean and Kani for Rust.
 
 ## Built for Claude Code
 
-This port translates upstream's Cursor skills for Claude Code before installation. [Upstream's Claude Code install](https://github.com/cursor/plugins/tree/c742dd6/harness/pstack/claude-code) asks agents to translate Cursor names at runtime, using extra tokens and relying on them to apply the mapping correctly. This port also adds a SessionStart hook that routes tasks to `poteto-mode`.
+There are two places you could translate the Cursor names. In [the upstream Claude Code install](https://github.com/cursor/plugins/tree/c742dd6/harness/pstack/claude-code) the agent does it as it goes along. Here it’s done once, before installation. A SessionStart hook takes care of pointing the agent at `poteto-mode`.
 
 ## Install
 
@@ -66,7 +66,9 @@ copilot plugin install pstack@pstack-remix
 
 This installs pstack for the Copilot CLI and the GitHub Copilot app, which share `~/.copilot`. Start a new session afterwards. Copilot ships no default pstack models, so the first skill that needs one runs `setup-pstack` to pick from the models your account lists, and later sessions reuse that choice.
 
-The Copilot build is tested on Copilot CLI 1.0.87 through 1.0.92. On those versions the routing hook's context reaches the session alongside other plugins' session-start context. If a later version keeps only one plugin's context, `setup-pstack` offers a [standing instruction](plugins/pstack/skills/setup-pstack/copilot.md#wire-it-in) for `~/.copilot/copilot-instructions.md` instead. On 1.0.92, once the CLI caches its computer-use experiment assignment, `copilot -p` sessions list no plugin skills and a `skill` call returns "Skill not found". Interactive sessions, the hooks, and the agents are unaffected.
+We’ve tried this with Copilot CLI 1.0.87 through 1.0.92. On those versions you should get our routing instructions as well as the startup context from your other plugins. If a later CLI only keeps one, ask `setup-pstack` for a [standing instruction](plugins/pstack/skills/setup-pstack/copilot.md#wire-it-in) to put in `~/.copilot/copilot-instructions.md`.
+
+One oddity on 1.0.92 is worth knowing about. Try the same request interactively if you get “Skill not found” with `copilot -p`. Once the CLI has cached its assignment for the computer-use experiment, the list of plugin skills in a `-p` session comes back empty. The hooks and agents still work.
 
 </details>
 
@@ -102,13 +104,13 @@ for s in plugins/pstack/skills/*/; do
 done
 ```
 
-To update, run `git pull` in the clone, then run the `for` loop again to link skills added since the last run. These installs have no routing hook, so ask for `poteto-mode` by name or add a standing instruction to the harness's instruction file. See [shared installation](docs/reference.md#shared-skills-installation) for per-harness notes and uninstalling.
+I’d hang on to the clone. To update it, run `git pull` there and repeat the `for` loop. Otherwise you’ll miss any skills added since your last install. There’s no hook with this method. Ask for `poteto-mode` by name or put it in your harness instructions. For details or to undo the install, see [shared installation](docs/reference.md#shared-skills-installation).
 
 </details>
 
 ### Configure
 
-pstack routes tasks to `poteto-mode` automatically. At session start, a hook injects an instruction that points the agent at it: the plugin's hook on Claude Code, Codex, GitHub Copilot, and Muse, and the pstack extension on Pi. Codex runs the hook only after you trust it through `/hooks`, and Muse only after `muse plugins approve pstack`. Other harnesses have no hook.
+How does the agent know to use `poteto-mode`? On Claude Code, Codex, GitHub Copilot and Muse it gets a note from a hook at the start of a session. On Pi the extension does that job. In Codex you’ll first need to trust the hook in `/hooks`. In Muse run `muse plugins approve pstack`. There’s no startup hook for other harnesses.
 
 Run `setup-pstack` to turn automatic routing on or off, change model defaults, or set a reasoning effort per role (`arena runners: opus @xhigh, fable @max`).
 
@@ -118,7 +120,7 @@ Run `setup-pstack` to turn automatic routing on or off, change model defaults, o
 Use poteto-mode to fix the search filter resetting when I change pages.
 ```
 
-For a bug, it reproduces the failure, uses `how` and `why` to investigate, delegates the fix, then reruns the failing case. If the fix crosses a function boundary, it brings in `architect` before implementation. You receive the fix and the failing and passing evidence.
+What I’d like to see in this case is what happened on page two, both before and after the fix. The bug playbook asks the agent to reproduce the failure, investigate it with `how` and `why`, delegate the change and try the same case again. If the fix crosses a function boundary, `architect` gets a look in before implementation.
 
 [Other playbooks](plugins/pstack/skills/poteto-mode/SKILL.md#playbooks) cover planning, features, refactoring, performance issues, investigations, prototypes, PR maintenance, shipping, and longer projects.
 

@@ -1,90 +1,108 @@
 # pstack
 
+pstack gives your coding agent a set of steps to follow when it fixes bugs, builds features, or reviews code.
+
+For example, ask `poteto-mode` to fix a search filter that resets on page two. Its bug-fix playbook tells the agent to reproduce the problem, find the cause, and try the same steps after the fix.
+
+This is Thoriq’s remix of [Michael Denyer’s port](https://github.com/michael-denyer/pstack-claude) of [Lauren Tan’s pstack for Cursor](https://github.com/cursor/plugins/tree/main/pstack).
+
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?logo=buy-me-a-coffee&logoColor=white)](https://buymeacoffee.com/codenyer)
 
-If you’ve ever had to remind a coding agent to reproduce a bug before trying to fix it, you’ve already got the beginnings of a playbook. With `poteto-mode` you describe the bug and the agent has instructions for getting it to fail, investigating it and checking the same case after the fix.
-
-This is a port of Lauren Tan’s [pstack](https://github.com/cursor/plugins/tree/main/pstack) for Cursor. You can use it with Claude Code, Codex, Pi, GitHub Copilot, Muse and other agent harnesses. To see where this port deliberately differs from upstream, have a look at [`tools/forks.json`](tools/forks.json).
-
-For a race that’s particularly hard to reproduce, try `/create-formal-verification-skill`. It picks a property to check and leaves a skill in the project so the next agent can run the check again. The separate [agent-formal-verify](https://github.com/michael-denyer/agent-formal-verify) plugin goes into more detail on TLA+, Lean and Kani for Rust.
-
-## Built for Claude Code
-
-There are two places you could translate the Cursor names. In [the upstream Claude Code install](https://github.com/cursor/plugins/tree/c742dd6/harness/pstack/claude-code) the agent does it as it goes along. Here it’s done once, before installation. A SessionStart hook takes care of pointing the agent at `poteto-mode`.
-
 ## Install
+
+Choose your app below. If you already have pstack, [try the search filter example](#getting-started).
+
+This repository calls its [marketplace](.agents/plugins/marketplace.json) `pstack-remix`. If you use another port, check which copy is enabled before installing this one.
+
+<a id="codex"></a>
+<details open>
+<summary><strong>Codex</strong></summary>
+
+Run these commands in a terminal with the Codex CLI installed.
+
+```shell
+codex plugin marketplace add thoriqakbar0/pstack
+codex plugin add pstack@pstack-remix
+codex plugin list --marketplace pstack-remix
+```
+
+Check the first three columns. The version may differ.
+
+```text
+PLUGIN               STATUS              VERSION
+pstack@pstack-remix  installed, enabled  0.9.111
+```
+
+Start a new Codex session. You can now ask for `pstack:poteto-mode` by name. For automatic routing, review the [session hook](plugins/pstack/hooks/codex-hooks.json) and trust it in `/hooks`.
+
+</details>
 
 <details>
 <summary><strong>Claude Code</strong></summary>
 
-Run in Claude Code 2.1.292 or later:
+In Claude Code 2.1.292 or later, run these two commands.
 
 ```text
 /plugin marketplace add thoriqakbar0/pstack
 /plugin install pstack@pstack-remix
 ```
 
-Claude Code leaves auto-update off for third-party marketplaces, so pstack stays on the version you installed. To turn it on, run `/plugin`, open the **Marketplaces** tab, select `pstack-remix`, and choose **Enable auto-update**. To update once by hand, run `claude plugin update pstack@pstack-remix`.
+In your terminal, run `claude plugin list`. Look for `pstack@pstack-remix` with the status `enabled`. Start a new session and use `/pstack:poteto-mode`.
 
-</details>
-
-<a id="codex"></a>
-<details>
-<summary><strong>Codex</strong></summary>
-
-Run in your terminal:
-
-```shell
-codex plugin marketplace add thoriqakbar0/pstack
-codex plugin add pstack@pstack-remix
-```
+Third-party marketplaces have automatic updates off by default. To update once, run `claude plugin update pstack@pstack-remix` in your terminal. To enable automatic updates, run `/plugin` in Claude Code, open **Marketplaces**, select **pstack-remix**, and choose **Enable auto-update**.
 
 </details>
 
 <details>
 <summary><strong>Pi</strong></summary>
 
-Run in your terminal:
+Run these commands in your terminal.
 
 ```shell
 pi install git:github.com/thoriqakbar0/pstack
+pi list
 ```
 
-The package loads the skills and the pstack Pi extension, which adds the subagent, question, and wake-up tools the skills use, plus `/loop` and the routing instruction. Invoke a skill with `/skill:<name>`.
+Look for `git:github.com/thoriqakbar0/pstack` under **User packages**. Start a new session and type `/skill:poteto-mode`. The Pi extension tells the agent when to use pstack. It also adds `/loop` and tools for starting subagents, asking questions, and waking up later.
 
 </details>
 
 <details>
 <summary><strong>GitHub Copilot</strong></summary>
 
-Run in your terminal:
+The Copilot CLI and the GitHub Copilot app share `~/.copilot`, so this installs the plugin for both. Run these commands in your terminal.
 
 ```shell
 copilot plugin marketplace add thoriqakbar0/pstack
 copilot plugin install pstack@pstack-remix
 ```
 
-This installs pstack for the Copilot CLI and the GitHub Copilot app, which share `~/.copilot`. Start a new session afterwards. Copilot ships no default pstack models, so the first skill that needs one runs `setup-pstack` to pick from the models your account lists, and later sessions reuse that choice.
+Start a new session. The first skill that needs a model runs `setup-pstack` to choose from the models your account lists. Later sessions reuse that choice.
 
-We’ve tried this with Copilot CLI 1.0.87 through 1.0.92. On those versions you should get our routing instructions as well as the startup context from your other plugins. If a later CLI only keeps one, ask `setup-pstack` for a [standing instruction](plugins/pstack/skills/setup-pstack/copilot.md#wire-it-in) to put in `~/.copilot/copilot-instructions.md`.
+The port has been tested with Copilot CLI 1.0.87 through 1.0.92. On 1.0.92, `copilot -p` can report “Skill not found” after the CLI caches its computer-use experiment assignment. Retry interactively. Hooks and agents still work.
 
-One oddity on 1.0.92 is worth knowing about. Try the same request interactively if you get “Skill not found” with `copilot -p`. Once the CLI has cached its assignment for the computer-use experiment, the list of plugin skills in a `-p` session comes back empty. The hooks and agents still work.
+If a later CLI keeps only one plugin’s startup instructions, ask `setup-pstack` for a [standing instruction](plugins/pstack/skills/setup-pstack/copilot.md#wire-it-in) to put in `~/.copilot/copilot-instructions.md`.
 
 </details>
 
 <details>
 <summary><strong>Muse</strong></summary>
 
-Run in your terminal:
+Run `muse plugins --help` first. If Muse says plugins are unavailable in your build, the commands below won’t work.
 
 ```shell
 git clone https://github.com/thoriqakbar0/pstack
 cd pstack
 muse plugins install ./plugins/pstack
+```
+
+Review the plugin before you approve it. Approval lets Muse run the session hook and use the agent definitions.
+
+```shell
 muse plugins approve pstack
 ```
 
-The first command installs the native Muse plugin bundle. The second approves its `SessionStart` hook and agent definitions, which Muse runs only after approval. Start a new session afterwards. Invoke a skill with `/<name>` (for example `/poteto-mode`), which Muse lists for each user-invocable skill.
+Start a new session and type `/poteto-mode`.
 
 </details>
 
@@ -92,7 +110,9 @@ The first command installs the native Muse plugin bundle. The second approves it
 <details>
 <summary><strong>Other harnesses</strong></summary>
 
-OpenCode (the CLI and the desktop app), Gemini CLI, Prime Agent, and skills-only Codex installs read skills from `~/.agents/skills/`. Run in your terminal:
+OpenCode, Gemini CLI, Prime Agent, and Codex can read skills from `~/.agents/skills/`. Use this method if you want the skills without a plugin or startup hook.
+
+Clone the repository somewhere permanent. Moving it later breaks the links. These commands link each skill to its folder in the clone and skip any name that already exists.
 
 ```shell
 git clone https://github.com/thoriqakbar0/pstack
@@ -104,27 +124,35 @@ for s in plugins/pstack/skills/*/; do
 done
 ```
 
-I’d hang on to the clone. To update it, run `git pull` there and repeat the `for` loop. Otherwise you’ll miss any skills added since your last install. There’s no hook with this method. Ask for `poteto-mode` by name or put it in your harness instructions. For details or to undo the install, see [shared installation](docs/reference.md#shared-skills-installation).
+Ask for `poteto-mode` by name or add it to your agent instructions. To update, run `git pull --ff-only` in the clone and repeat the loop to pick up new skills. See [shared installation](docs/reference.md#shared-skills-installation) for how to remove the links.
 
 </details>
 
-### Configure
-
-How does the agent know to use `poteto-mode`? On Claude Code, Codex, GitHub Copilot and Muse it gets a note from a hook at the start of a session. On Pi the extension does that job. In Codex you’ll first need to trust the hook in `/hooks`. In Muse run `muse plugins approve pstack`. There’s no startup hook for other harnesses.
-
-Run `setup-pstack` to turn automatic routing on or off, change model defaults, or set a reasoning effort per role (`arena runners: opus @xhigh, fable @max`).
-
 ## Getting started
+
+Pick a bug you can reproduce in a project you’re comfortable letting the agent edit. The [bug-fix playbook](plugins/pstack/skills/poteto-mode/playbooks/bug-fix.md) includes a step to open a pull request. If you want the changes to stay local, say so in the request.
+
+If your app loses a search filter on page two, try this request.
 
 ```text
 Use poteto-mode to fix the search filter resetting when I change pages.
+Select a filter, go to page two, and check which results appear.
+Show me what happens before and after the fix. Keep the changes local.
 ```
 
-What I’d like to see in this case is what happened on page two, both before and after the fix. The bug playbook asks the agent to reproduce the failure, investigate it with `how` and `why`, delegate the change and try the same case again. If the fix crosses a function boundary, `architect` gets a look in before implementation.
+Look for evidence from the same steps both times. Before the fix, page two shows unfiltered results. After the fix, the filter stays selected and the results still match it. If the agent can’t open the app, that check is still outstanding.
 
-[Other playbooks](plugins/pstack/skills/poteto-mode/SKILL.md#playbooks) cover planning, features, refactoring, performance issues, investigations, prototypes, PR maintenance, shipping, and longer projects.
+The playbook uses `how` and `why` to investigate the cause. If the fix crosses a function boundary, it calls `architect` before delegating the change. [Other playbooks](plugins/pstack/skills/poteto-mode/SKILL.md#playbooks) cover planning, features, refactoring, performance, investigations, prototypes, PR maintenance, shipping, and longer projects.
 
-![poteto-mode on Claude Code, Codex, and Pi turns a request into verified work. Choose a playbook, plan and delegate with architect, arena, or swarm, then review and verify with interrogate, tests, and measurements. Project playbooks customize the workflow, and setup-pstack configures the model and reasoning effort per role. Supporting skills include how, why, and unslop.](assets/pstack-overview.png)
+![How poteto-mode selects a playbook, plans a change, and checks the result in Claude Code, Codex, and Pi.](assets/pstack-overview.png)
+
+### Configure
+
+The session hook tells Claude Code, Codex, GitHub Copilot, and Muse when to use `poteto-mode`. Pi uses its extension. Run `setup-pstack` to change automatic routing, model defaults, or reasoning effort for a role.
+
+## Built for Claude Code
+
+[Cursor’s Claude Code installation](https://github.com/cursor/plugins/tree/c742dd6/harness/pstack/claude-code) asks the agent to translate Cursor tool names as it works. This port translates the names before installation. See [the list of deliberate changes](tools/forks.json) for where the port differs from upstream.
 
 ## Details
 
@@ -133,16 +161,18 @@ What I’d like to see in this case is what happened on page two, both before an
 - [Models and dependencies](docs/reference.md#configuration-and-dependencies)
 - [Maintenance and port scope](docs/reference.md#maintenance)
 
+For a race that’s hard to reproduce, `create-formal-verification-skill` picks a property to check and leaves a reusable skill in the project. The separate [agent-formal-verify plugin](https://github.com/michael-denyer/agent-formal-verify) covers TLA+, Lean, and Kani for Rust.
+
 ## Data handling
 
-pstack has no server or telemetry. Anything its skills ask your agent to read, including session transcripts, goes to your model provider. Scripts run locally, and PR tools use your GitHub CLI login.
+pstack has no server or telemetry. Your agent can send what it reads, including session transcripts, to your model provider. Scripts run locally. Pull request tools use your GitHub CLI login.
 
 ## Contributing
 
-Thanks for helping make this port better. Bug reports, documentation fixes, and runtime improvements are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks and where your change belongs. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
+Bug reports, documentation fixes, and runtime improvements are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks and where your change belongs. Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 To support maintenance of this port, [buy the maintainer a coffee](https://buymeacoffee.com/codenyer).
 
 ## License
 
-This port, including its modifications and additions, is also [MIT-licensed](LICENSE), © 2026 Michael Denyer. Original pstack © 2026 Lauren Tan; imported cursor-team-kit and thermos skills © 2026 Cursor. See [LICENSE-cursor-team-kit](LICENSE-cursor-team-kit), [LICENSE-thermos](LICENSE-thermos), and [NOTICE.md](NOTICE.md).
+The [MIT license](LICENSE) covers both the original pstack (© 2026 Lauren Tan) and this port (© 2026 Michael Denyer). The imported cursor-team-kit and thermos skills are © 2026 Cursor. See [LICENSE-cursor-team-kit](LICENSE-cursor-team-kit), [LICENSE-thermos](LICENSE-thermos), and [NOTICE.md](NOTICE.md).
